@@ -87,10 +87,10 @@ fun reelStyleOf(skin: PlayerSkin): ReelDeckStyle {
             head = Color(0xFFD9DCE0), headAccent = Color(0xFF22262B), knob = chrome,
             button = Color(0xFFE9EBEE), lower = ReelLower.WINDOW_VU,
         )
-        else -> ReelDeckStyle( // REEL_GREY – phong cách studio xám
+        else -> ReelDeckStyle( // REEL_GREY – studio xám, cuộn xanh lục bảo
             panel = listOf(Color(0xFF4A4D52), Color(0xFF3A3C40), Color(0xFF45484C)), brushed = false, ink = Color(0xFFE6E8EB),
-            flange = listOf(Color(0xFFDDE0E4), Color(0xFF9EA4AB), Color(0xFFF2F3F5), Color(0xFF8E949B), Color(0xFFDDE0E4)),
-            flangeEdge = Color(0xFF6E747C), windows = ReelWindows.THREE, hub = ReelHub.NAB,
+            flange = listOf(Color(0xFF0E8F6E), Color(0xFF2CC79B), Color(0xFF07654D), Color(0xFF34D3A5), Color(0xFF0E8F6E)),
+            flangeEdge = Color(0xFF054534), windows = ReelWindows.THREE, hub = ReelHub.NAB,
             reelText = null, reelTextColor = Color(0xFF22262B),
             head = Color(0xFFBFC4CA), headAccent = Color(0xFF2A2C30), knob = chrome,
             button = Color(0xFF2A2C30), lower = ReelLower.STUDIO,

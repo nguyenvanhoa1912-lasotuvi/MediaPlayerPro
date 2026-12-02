@@ -35,11 +35,11 @@ enum class PlayerSkin(
     SUITCASE("Máy hát va-li", SkinGroup.TURNTABLE, DiscType.SINGLE),
     GRAMOPHONE("Máy hát loa kèn", SkinGroup.TURNTABLE, DiscType.SHELLAC),
     ACRYLIC("Mâm acrylic", SkinGroup.TURNTABLE),
-    REEL_BLUE("Bạc – cuộn xanh", SkinGroup.REEL),
-    REEL_GOLD("Bạc – cuộn vàng", SkinGroup.REEL),
-    REEL_RED("Đỏ đặc biệt", SkinGroup.REEL),
-    REEL_STUDIO("Studio bạc", SkinGroup.REEL),
-    REEL_GREY("Studio xám", SkinGroup.REEL),
+    REEL_BLUE("Cuộn xanh dương", SkinGroup.REEL),
+    REEL_GOLD("Cuộn vàng", SkinGroup.REEL),
+    REEL_RED("Cuộn đỏ", SkinGroup.REEL),
+    REEL_STUDIO("Cuộn bạc trắng", SkinGroup.REEL),
+    REEL_GREY("Cuộn xanh lục bảo", SkinGroup.REEL),
     MODERN("Hiện đại");
 
     val isTurntable: Boolean get() = group == SkinGroup.TURNTABLE
