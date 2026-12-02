@@ -19,17 +19,31 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import com.mediaplayerpro.app.ui.util.formatTime
 
 /** Các giao diện màn hình Đang phát. Thiết kế nguyên bản, không mô phỏng sản phẩm/nhãn hiệu cụ thể. */
-enum class PlayerSkin(val label: String, val isTurntable: Boolean = false, val defaultDisc: DiscType = DiscType.LP) {
+enum class SkinGroup(val title: String) { CASSETTE("CASSETTE"), TURNTABLE("ĐĨA THAN"), REEL("BĂNG CỐI") }
+
+enum class PlayerSkin(
+    val label: String,
+    val group: SkinGroup = SkinGroup.CASSETTE,
+    val defaultDisc: DiscType = DiscType.LP,
+) {
     BOOMBOX("Radio-cassette"),
     DECK("Deck Hi-Fi"),
     POCKET("Máy bỏ túi"),
     TAPE("Cận cảnh băng"),
-    WOOD("Mâm gỗ cổ điển", true),
-    DJ("Mâm DJ", true),
-    SUITCASE("Máy hát va-li", true, DiscType.SINGLE),
-    GRAMOPHONE("Máy hát loa kèn", true, DiscType.SHELLAC),
-    ACRYLIC("Mâm acrylic", true),
-    MODERN("Hiện đại"),
+    WOOD("Mâm gỗ cổ điển", SkinGroup.TURNTABLE),
+    DJ("Mâm DJ", SkinGroup.TURNTABLE),
+    SUITCASE("Máy hát va-li", SkinGroup.TURNTABLE, DiscType.SINGLE),
+    GRAMOPHONE("Máy hát loa kèn", SkinGroup.TURNTABLE, DiscType.SHELLAC),
+    ACRYLIC("Mâm acrylic", SkinGroup.TURNTABLE),
+    REEL_BLUE("Bạc – cuộn xanh", SkinGroup.REEL),
+    REEL_GOLD("Bạc – cuộn vàng", SkinGroup.REEL),
+    REEL_RED("Đỏ đặc biệt", SkinGroup.REEL),
+    REEL_STUDIO("Studio bạc", SkinGroup.REEL),
+    REEL_GREY("Studio xám", SkinGroup.REEL),
+    MODERN("Hiện đại");
+
+    val isTurntable: Boolean get() = group == SkinGroup.TURNTABLE
+    val isReel: Boolean get() = group == SkinGroup.REEL
 }
 
 /** Loại đĩa theo tốc độ quay. */

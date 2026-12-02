@@ -35,7 +35,9 @@ import com.mediaplayerpro.app.ui.cassette.AcrylicFace
 import com.mediaplayerpro.app.ui.cassette.BoomboxFace
 import com.mediaplayerpro.app.ui.cassette.DjFace
 import com.mediaplayerpro.app.ui.cassette.GramophoneFace
+import com.mediaplayerpro.app.ui.cassette.ReelDeckFace
 import com.mediaplayerpro.app.ui.cassette.RpmSelector
+import com.mediaplayerpro.app.ui.cassette.reelStyleOf
 import com.mediaplayerpro.app.ui.cassette.RpmStyle
 import com.mediaplayerpro.app.ui.cassette.SuitcaseFace
 import com.mediaplayerpro.app.ui.cassette.WoodFace
@@ -142,6 +144,33 @@ private fun specOf(skin: PlayerSkin): SkinSpec = when (skin) {
         padding = PaddingValues(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 12.dp),
         elevation = 18.dp,
     )
+    PlayerSkin.REEL_BLUE, PlayerSkin.REEL_GOLD, PlayerSkin.REEL_STUDIO -> SkinSpec(
+        body = Brush.horizontalGradient(listOf(Color(0xFF5A2E16), Color(0xFF8A4B2A), Color(0xFF6B3519), Color(0xFF8A4B2A), Color(0xFF5A2E16))),
+        shape = RoundedCornerShape(10.dp),
+        rim = Color(0xFF3E1C0B),
+        keys = KeyStyle(Color(0xFFF4F5F7), Color(0xFFB3B8C0), Color(0xFF22262B), Color(0xFF3E1C0B), Color(0xFF22262B)),
+        widthFraction = 1f, maxWidth = 600.dp,
+        padding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+        elevation = 18.dp,
+    )
+    PlayerSkin.REEL_RED -> SkinSpec(
+        body = Brush.horizontalGradient(listOf(Color(0xFF3A0B0E), Color(0xFF6A1A1E), Color(0xFF3A0B0E))),
+        shape = RoundedCornerShape(10.dp),
+        rim = Color(0xFF1E0507),
+        keys = KeyStyle(Color(0xFF2E2E2E), Color(0xFF141414), Color(0xFFFF5252), Color(0xFF050505), Color(0xFFFFD7D7)),
+        widthFraction = 1f, maxWidth = 600.dp,
+        padding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+        elevation = 18.dp,
+    )
+    PlayerSkin.REEL_GREY -> SkinSpec(
+        body = Brush.verticalGradient(listOf(Color(0xFFCDD1D6), Color(0xFF9EA4AB))),
+        shape = RoundedCornerShape(10.dp),
+        rim = Color(0xFF6E747C),
+        keys = KeyStyle(Color(0xFF55595F), Color(0xFF2E3034), Color(0xFFFF8A3D), Color(0xFF16171A), Color(0xFFE6E8EB)),
+        widthFraction = 1f, maxWidth = 600.dp,
+        padding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+        elevation = 18.dp,
+    )
     PlayerSkin.TAPE, PlayerSkin.MODERN -> SkinSpec(
         body = Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent)),
         shape = RoundedCornerShape(16.dp),
@@ -215,6 +244,8 @@ fun CassettePlayerScreen(vm: MainViewModel, skin: PlayerSkin) {
                     PlayerSkin.SUITCASE -> SuitcaseFace(ui, anim, disc)
                     PlayerSkin.GRAMOPHONE -> GramophoneFace(ui, anim, disc)
                     PlayerSkin.ACRYLIC -> AcrylicFace(ui, anim, disc)
+                    PlayerSkin.REEL_BLUE, PlayerSkin.REEL_GOLD, PlayerSkin.REEL_RED,
+                    PlayerSkin.REEL_STUDIO, PlayerSkin.REEL_GREY -> ReelDeckFace(ui, anim, reelStyleOf(skin))
                     else -> TapeFace(ui, anim)
                 }
                 if (skin.isTurntable) {

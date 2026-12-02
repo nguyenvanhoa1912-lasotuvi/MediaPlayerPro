@@ -42,6 +42,7 @@ import androidx.media3.common.Player
 import com.mediaplayerpro.app.ui.MainViewModel
 import com.mediaplayerpro.app.ui.PlayerUiState
 import com.mediaplayerpro.app.ui.cassette.PlayerSkin
+import com.mediaplayerpro.app.ui.cassette.SkinGroup
 import com.mediaplayerpro.app.ui.theme.AppColors
 import com.mediaplayerpro.app.ui.util.formatSpeed
 import com.mediaplayerpro.app.ui.util.formatTime
@@ -69,8 +70,9 @@ fun PlayerTopBar(vm: MainViewModel, s: PlayerUiState) {
 @Composable
 fun SkinPicker(current: PlayerSkin, onSelect: (PlayerSkin) -> Unit) {
     Column(Modifier.fillMaxWidth()) {
-        SkinRow("CASSETTE", PlayerSkin.entries.filter { !it.isTurntable }, current, onSelect)
-        SkinRow("ĐĨA THAN", PlayerSkin.entries.filter { it.isTurntable }, current, onSelect)
+        SkinGroup.entries.forEach { g ->
+            SkinRow(g.title, PlayerSkin.entries.filter { it.group == g }, current, onSelect)
+        }
     }
 }
 
