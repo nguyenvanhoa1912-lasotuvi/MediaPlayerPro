@@ -22,6 +22,7 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import com.mediaplayerpro.app.ui.util.formatTime
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
@@ -222,80 +223,155 @@ fun GramophoneFace(ui: DeckUi, anim: DeckAnim, disc: DiscType) {
             }
     ) {
         val w = size.width
-        val h = size.height
-        val brass = listOf(Color(0xFF8C6A1F), Color(0xFFF3D27A), Color(0xFFB8892E), Color(0xFFFFE9A6), Color(0xFF8C6A1F))
-        val woodDark = Color(0xFF3E1F0E)
-        val woodLight = Color(0xFF7A4122)
+        fun u(x: Float, y: Float) = Offset(w * x, w * y)   // toạ độ theo bề rộng
+        val gold = listOf(Color(0xFF8A6A2A), Color(0xFFF2DFA6), Color(0xFFC9A75A), Color(0xFFFFF3CF), Color(0xFF8A6A2A))
+        val woodTop = Color(0xFF8A4B2A)
+        val woodFront = Color(0xFF6B3519)
+        val woodDark = Color(0xFF3E1C0B)
 
-        // Hộp gỗ: mặt trên (phối cảnh) + mặt trước
-        val topFace = Path().apply {
-            moveTo(w * 0.13f, h * 0.59f); lineTo(w * 0.87f, h * 0.59f)
-            lineTo(w * 0.94f, h * 0.79f); lineTo(w * 0.06f, h * 0.79f); close()
+        // ---------- Hộp gỗ ----------
+        // mặt trên
+        val top = Path().apply {
+            moveTo(w * 0.15f, w * 0.745f); lineTo(w * 0.85f, w * 0.745f)
+            lineTo(w * 0.93f, w * 0.915f); lineTo(w * 0.07f, w * 0.915f); close()
         }
-        drawPath(topFace, Brush.verticalGradient(listOf(woodLight, Color(0xFF5A2E16)), h * 0.59f, h * 0.79f))
-        val front = Rect(w * 0.06f, h * 0.79f, w * 0.94f, h * 0.975f)
-        drawRect(Brush.verticalGradient(listOf(Color(0xFF5A2E16), woodDark), front.top, front.bottom), front.topLeft, front.size)
-        drawWoodGrain(front, Color(0xFF1A0C05), 12, 5)
-        drawRect(Color(0xFFD4AF37), Offset(front.left, front.top), Size(front.width, h * 0.006f))
-        drawRect(Color(0xFFD4AF37).copy(alpha = 0.6f), Offset(front.left + w * 0.03f, front.top + h * 0.025f), Size(front.width - w * 0.06f, front.height - h * 0.05f), style = Stroke(w * 0.003f))
-        label(tm, "GRAMOPHONE", Offset(w * 0.5f, front.center.y), w * 0.045f, Color(0xFFF3D27A), FontWeight.Bold, family = FontFamily.Serif, spacing = w * 0.008f)
-        // tay quay lên dây cót
-        drawLine(Color(0xFFC0C4C9), Offset(w * 0.94f, h * 0.86f), Offset(w * 0.99f, h * 0.86f), w * 0.012f, cap = StrokeCap.Round)
-        drawLine(Color(0xFFC0C4C9), Offset(w * 0.99f, h * 0.86f), Offset(w * 0.99f, h * 0.93f), w * 0.012f, cap = StrokeCap.Round)
-        drawCircle(woodDark, w * 0.014f, Offset(w * 0.99f, h * 0.935f))
+        drawPath(top, Brush.verticalGradient(listOf(Color(0xFF9C5A33), woodTop, Color(0xFF6F3A1D)), w * 0.745f, w * 0.915f))
+        // gờ viền trước
+        drawRoundRect(
+            Brush.verticalGradient(listOf(Color(0xFFA9653C), woodFront, woodDark), w * 0.912f, w * 0.95f),
+            u(0.05f, 0.912f), Size(w * 0.9f, w * 0.038f), CornerRadius(w * 0.012f)
+        )
+        drawLine(Color(0xFFE8C877), u(0.06f, 0.95f), u(0.94f, 0.95f), w * 0.003f)
+        // mặt trước
+        val front = Rect(w * 0.08f, w * 0.95f, w * 0.92f, w * 1.165f)
+        drawRect(Brush.verticalGradient(listOf(woodFront, Color(0xFF552711)), front.top, front.bottom), front.topLeft, front.size)
+        drawWoodGrain(front, Color(0xFF240E04), 14, 3)
+        // chân đế
+        drawRoundRect(
+            Brush.verticalGradient(listOf(Color(0xFF8A4B2A), woodDark), w * 1.165f, w * 1.21f),
+            u(0.04f, 1.165f), Size(w * 0.92f, w * 0.045f), CornerRadius(w * 0.02f)
+        )
+        drawLine(Color(0xFFE8C877).copy(alpha = 0.7f), u(0.06f, 1.168f), u(0.94f, 1.168f), w * 0.0025f)
+        for (fx in listOf(0.09f, 0.91f)) {
+            drawRoundRect(woodDark, u(fx - 0.035f, 1.205f), Size(w * 0.07f, w * 0.03f), CornerRadius(w * 0.01f))
+        }
+        // cột trụ vàng
+        for (cx in listOf(0.125f, 0.875f)) {
+            val l = w * (cx - 0.024f)
+            val r = w * (cx + 0.024f)
+            drawRect(Brush.horizontalGradient(gold, l, r), Offset(l, w * 0.965f), Size(r - l, w * 0.185f))
+            for (k in 1..3) {
+                val x = l + (r - l) * k / 4f
+                drawLine(Color(0xFF6E5420).copy(alpha = 0.6f), Offset(x, w * 0.975f), Offset(x, w * 1.14f), w * 0.002f)
+            }
+            for (y in listOf(0.955f, 1.148f)) {
+                drawRoundRect(Brush.horizontalGradient(gold, l - w * 0.01f, r + w * 0.01f), Offset(l - w * 0.01f, w * y), Size(r - l + w * 0.02f, w * 0.016f), CornerRadius(w * 0.004f))
+            }
+        }
+        // hoa văn đen cuộn (cắt lộng)
+        for (side in listOf(-1f, 1f)) {
+            val cx = 0.5f + side * 0.22f
+            val scroll = Color(0xFF120804)
+            for ((dx, start) in listOf(-0.045f to 200f, 0.045f to 20f)) {
+                val c = u(cx + dx * side, 0.99f)
+                drawArc(scroll, start, 250f, false, c - Offset(w * 0.028f, w * 0.022f), Size(w * 0.056f, w * 0.044f), style = Stroke(w * 0.009f, cap = StrokeCap.Round))
+                drawCircle(scroll, w * 0.008f, c)
+            }
+            drawLine(scroll, u(cx - 0.02f, 1.018f), u(cx + 0.02f, 1.018f), w * 0.008f, cap = StrokeCap.Round)
+        }
+        // loa tròn nan quạt (rung theo nhạc)
+        for (cx in listOf(0.245f, 0.755f)) {
+            val c = u(cx, 1.085f)
+            val rr = w * 0.058f
+            drawCircle(Brush.radialGradient(gold, c, rr * 1.1f), rr * 1.08f, c)
+            drawCircle(Color(0xFF14100C), rr * 0.92f, c)
+            val k = 1f + 0.06f * anim.bass.coerceIn(0f, 1.2f)
+            for (i in 0 until 16) {
+                val t = Math.toRadians(i * 22.5 + 8)
+                drawLine(
+                    Color(0xFFB8955A).copy(alpha = 0.8f),
+                    c + Offset(cos(t).toFloat(), sin(t).toFloat()) * (rr * 0.22f * k),
+                    c + Offset(cos(t + 0.5).toFloat(), sin(t + 0.5).toFloat()) * (rr * 0.86f),
+                    w * 0.0035f
+                )
+            }
+            drawCircle(Brush.radialGradient(gold, c, rr * 0.22f * k), rr * 0.2f * k, c)
+        }
+        // bảng điều khiển vàng hình vòm + màn hình số
+        val panel = Path().apply {
+            moveTo(w * 0.37f, w * 1.15f); lineTo(w * 0.37f, w * 1.02f)
+            quadraticTo(w * 0.5f, w * 0.955f, w * 0.63f, w * 1.02f)
+            lineTo(w * 0.63f, w * 1.15f); close()
+        }
+        drawPath(panel, Brush.horizontalGradient(listOf(Color(0xFFC9A75A), Color(0xFFF7E7B8), Color(0xFFD8B86E)), w * 0.37f, w * 0.63f))
+        drawPath(panel, Color(0xFF6E5420), style = Stroke(w * 0.003f))
+        val disp = Rect(w * 0.42f, w * 1.03f, w * 0.58f, w * 1.075f)
+        drawRoundRect(Color(0xFF0B0B0B), disp.topLeft, disp.size, CornerRadius(w * 0.006f))
+        label(tm, formatTime(ui.positionMs), disp.center, disp.height * 0.62f, Color(0xFFFF8A3D), FontWeight.Bold, family = FontFamily.Monospace)
+        label(tm, "PLAYING", Offset(w * 0.5f, w * 1.017f), w * 0.016f, Color(0xFF5A4214), FontWeight.Bold)
+        for (i in 0 until 5) {
+            val c = u(0.4f + i * 0.05f, 1.115f)
+            drawRoundRect(Color(0xFF8A6A2A), c - Offset(w * 0.017f, w * 0.011f), Size(w * 0.034f, w * 0.022f), CornerRadius(w * 0.005f))
+            drawRoundRect(Color(0xFFF2DFA6), c - Offset(w * 0.015f, w * 0.010f), Size(w * 0.03f, w * 0.017f), CornerRadius(w * 0.004f))
+        }
 
-        // Mâm + đĩa trong phối cảnh nghiêng
-        val c = Offset(w * 0.47f, h * 0.69f)
-        val pr = w * 0.32f
-        val squash = 0.32f
+        // ---------- Mâm + đĩa (phối cảnh nghiêng) ----------
+        val c = u(0.5f, 0.83f)
+        val pr = w * 0.29f
+        val squash = 0.28f
         tilted(c, squash) {
-            drawCircle(Color.Black.copy(alpha = 0.35f), pr * 1.04f, c + Offset(0f, pr * 0.09f))
+            drawCircle(Color.Black.copy(alpha = 0.35f), pr * 1.05f, c + Offset(0f, pr * 0.1f))
             drawPlatter(
-                c, pr, anim.platterAngle, Color(0xFF1B5E20),
-                rim = listOf(Color(0xFFB8892E), Color(0xFF6E4F12), Color(0xFFE6C36A), Color(0xFF6E4F12), Color(0xFFB8892E))
+                c, pr, anim.platterAngle, Color(0xFF2A2018),
+                rim = listOf(Color(0xFFC9A75A), Color(0xFF7A5C24), Color(0xFFF2DFA6), Color(0xFF7A5C24), Color(0xFFC9A75A))
             )
             drawRecord(
                 c, pr, disc, anim.platterAngle,
-                RecordLook(label = Color(0xFF0D2A5C), labelInk = Color(0xFFF3D27A)),
-                Color(0xFF1B5E20), ui.title, ui.artist, tm
+                RecordLook(label = Color(0xFF7A1F1F), labelInk = Color(0xFFF2DFA6)),
+                Color(0xFF2A2018), ui.title, ui.artist, tm
             )
         }
 
-        // Ống cổ loa cong từ đế lên (loa kèn 3D được vẽ sẵn ở lớp nền)
-        val base = Offset(w * 0.82f, h * 0.64f)
-        val ctrl = Offset(w * 0.80f, w * 0.68f)
+        // ---------- Cổ loa cong chữ S ----------
+        val base = u(0.81f, 0.775f)
+        val c1 = u(0.85f, 0.68f)
+        val c2 = u(0.73f, 0.69f)
         val throat = Offset(w * HORN_THROAT_X, w * HORN_THROAT_Y)
-        for (i in 0..64) {
-            val t = i / 64f
-            val p = base * ((1 - t) * (1 - t)) + ctrl * (2 * (1 - t) * t) + throat * (t * t)
+        for (i in 0..72) {
+            val t = i / 72f
+            val m = 1 - t
+            val p = base * (m * m * m) + c1 * (3 * m * m * t) + c2 * (3 * m * t * t) + throat * (t * t * t)
+            val rr = w * (0.021f - 0.004f * t)
             drawCircle(
-                Brush.radialGradient(
-                    listOf(Color(0xFFFFEDB0), Color(0xFFC9973A), Color(0xFF5A3F0C)),
-                    p - Offset(w * 0.007f, w * 0.006f), w * 0.024f
-                ),
-                w * 0.019f, p
+                Brush.radialGradient(listOf(Color(0xFFFFF6D8), Color(0xFFD9B871), Color(0xFF6E5420)), p - Offset(rr * 0.35f, rr * 0.35f), rr * 1.3f),
+                rr, p
             )
         }
-        drawCircle(Brush.radialGradient(listOf(Color(0xFFFFEDB0), Color(0xFFB8892E), Color(0xFF5A3F0C)), throat - Offset(w * 0.006f, w * 0.006f), w * 0.03f), w * 0.026f, throat)
-        drawCircle(Brush.radialGradient(brass, base, w * 0.045f), w * 0.042f, base)
-        drawCircle(Color(0xFF5A3F0C), w * 0.042f, base, style = Stroke(w * 0.004f))
+        for (t in listOf(0.1f, 0.93f)) {
+            val m = 1 - t
+            val p = base * (m * m * m) + c1 * (3 * m * m * t) + c2 * (3 * m * t * t) + throat * (t * t * t)
+            drawCircle(Brush.radialGradient(gold, p, w * 0.03f), w * 0.026f, p)
+        }
+        drawOval(Brush.radialGradient(gold, base, w * 0.05f), base - Offset(w * 0.045f, w * 0.016f), Size(w * 0.09f, w * 0.032f))
 
-        // Hộp âm (soundbox) trên đĩa
+        // ---------- Cần + hộp âm ----------
         val geo = recordGeo(pr, disc)
         val rr = geo.grooveOuter - (geo.grooveOuter - geo.grooveInner) * ui.progress
-        val ang = Math.toRadians(20.0)
+        val ang = Math.toRadians(25.0)
         val onRecord = Offset(c.x + rr * cos(ang).toFloat(), c.y + rr * sin(ang).toFloat() * squash)
-        val rest = Offset(w * 0.9f, h * 0.7f)
-        val tip = rest + (onRecord - rest) * anim.armSwing - Offset(0f, h * 0.015f * anim.armLift)
-        val box = tip - Offset(0f, w * 0.07f)
-        drawLine(Brush.horizontalGradient(brass, base.x - w * 0.1f, base.x + w * 0.05f), base, box + Offset(w * 0.02f, -w * 0.03f), w * 0.026f, cap = StrokeCap.Round)
-        drawLine(Brush.horizontalGradient(brass), box + Offset(w * 0.02f, -w * 0.03f), box, w * 0.022f, cap = StrokeCap.Round)
-        drawCircle(Color.Black.copy(alpha = 0.3f), w * 0.052f, box + Offset(w * 0.006f, w * 0.008f))
-        drawCircle(Brush.radialGradient(listOf(Color(0xFFF2F2F2), Color(0xFF8E949B)), box, w * 0.052f), w * 0.05f, box)
-        drawCircle(Color(0xFFE6B866).copy(alpha = 0.75f), w * 0.034f, box)
-        drawCircle(Color(0xFF8E949B), w * 0.008f, box)
-        drawLine(Color(0xFF8E949B), box + Offset(0f, w * 0.05f), tip, w * 0.006f)
-        speedPlate(tm, disc, Offset(w * 0.2f, h * 0.555f), w, Color(0xFFF3D27A), Color(0xFFFFB300))
+        val rest = u(0.92f, 0.86f)
+        val tip = rest + (onRecord - rest) * anim.armSwing - Offset(0f, w * 0.02f * anim.armLift)
+        val box = tip - Offset(0f, w * 0.06f)
+        val joint = base + Offset(-w * 0.02f, -w * 0.035f)
+        drawLine(Brush.linearGradient(gold, joint, box), joint, box + Offset(w * 0.035f, -w * 0.01f), w * 0.02f, cap = StrokeCap.Round)
+        drawLine(Brush.linearGradient(gold, box, joint), box + Offset(w * 0.035f, -w * 0.01f), box, w * 0.017f, cap = StrokeCap.Round)
+        drawCircle(Color.Black.copy(alpha = 0.3f), w * 0.045f, box + Offset(w * 0.006f, w * 0.008f))
+        drawCircle(Brush.radialGradient(gold, box, w * 0.05f), w * 0.043f, box)
+        drawCircle(Color(0xFFEBD9A8).copy(alpha = 0.8f), w * 0.028f, box)
+        drawCircle(Color(0xFF8A6A2A), w * 0.007f, box)
+        drawLine(Color(0xFF8A6A2A), box + Offset(0f, w * 0.043f), tip, w * 0.006f)
+
+        speedPlate(tm, disc, u(0.17f, 0.69f), w, Color(0xFFF2DFA6), Color(0xFFFFB300))
     }
 }
 
@@ -365,13 +441,13 @@ fun AcrylicFace(ui: DeckUi, anim: DeckAnim, disc: DiscType) {
 
 // ======================= Loa kèn 3D =======================
 
-private const val HORN_THROAT_X = 0.75f
-private const val HORN_THROAT_Y = 0.535f
+private const val HORN_THROAT_X = 0.64f
+private const val HORN_THROAT_Y = 0.62f
 
 /** Bảng màu đồng thau bóng: tối -> vàng -> ánh sáng. */
 private val BRASS_RAMP = listOf(
-    0f to Color(0xFF3C2408), 0.35f to Color(0xFF8C5F19), 0.65f to Color(0xFFD7A53E),
-    0.85f to Color(0xFFF5CD6E), 1f to Color(0xFFFFF0BE),
+    0f to Color(0xFF463719), 0.35f to Color(0xFF967D46), 0.62f to Color(0xFFCDB778),
+    0.82f to Color(0xFFEBDAA5), 1f to Color(0xFFFCF4D7),
 )
 
 private fun brassColor(v: Float): Color {
@@ -399,15 +475,15 @@ private class HornQuad(val z: Float, val path: Path, val color: Color)
  * Toạ độ tính theo bề rộng [w].
  */
 private fun DrawScope.drawHorn3D(w: Float) {
-    val nr = 56
-    val ns = 110
-    val petals = 10
-    val r0 = 0.022f
-    val rBell = 0.27f
-    val k = 3.6f
+    val nr = 60
+    val ns = 160
+    val petals = 8
+    val r0 = 0.026f
+    val rBell = 0.31f
+    val k = 4.8f
     val tx = HORN_THROAT_X
     val ty = HORN_THROAT_Y
-    var ax = -0.38f; var ay = -0.25f; var az = 0.42f
+    var ax = -0.24f; var ay = -0.29f; var az = 0.27f
     val lh = sqrt(ax * ax + ay * ay + az * az)
     ax /= lh; ay /= lh; az /= lh
     // U = A × (0,0,1), V = A × U
@@ -428,9 +504,11 @@ private fun DrawScope.drawHorn3D(w: Float) {
         val cy = ty + ay * lh * s
         val cz = az * lh * s
         for (j in 0..ns) {
-            val th = 2.0 * Math.PI * j / ns
+            val th = 2.0 * Math.PI * j / ns + 0.2
             val f = (j.toFloat() / ns * petals) % 1f
-            val bul = 1f + 0.05f * sin(Math.PI * f).toFloat() * s * s
+            // cánh phồng tròn, rãnh giữa các cánh hõm vào
+            val lobe = sin(Math.PI * f).toFloat().coerceAtLeast(0f).pow(0.7f)
+            val bul = 1f + 0.13f * lobe * s.pow(1.6f) - 0.05f * s * s * s * (1f - lobe)
             val c = cos(th).toFloat()
             val sn = sin(th).toFloat()
             val idx = i * (ns + 1) + j
@@ -440,7 +518,7 @@ private fun DrawScope.drawHorn3D(w: Float) {
         }
     }
     // Đèn chiếu từ trên-trái-trước
-    var lx = -0.45f; var ly = -0.65f; var lz = 0.62f
+    var lx = -0.5f; var ly = -0.7f; var lz = 0.5f
     val ll = sqrt(lx * lx + ly * ly + lz * lz); lx /= ll; ly /= ll; lz /= ll
     var hx = lx; var hy = ly; var hz = lz + 1f
     val hl = sqrt(hx * hx + hy * hy + hz * hz); hx /= hl; hy /= hl; hz /= hl
@@ -470,13 +548,12 @@ private fun DrawScope.drawHorn3D(w: Float) {
             val facing = nz > 0f
             if (!facing) { nx = -nx; ny = -ny; nz = -nz }
             val dif = max(0f, nx * lx + ny * ly + nz * lz)
-            val spec = max(0f, nx * hx + ny * hy + nz * hz).pow(30)
+            val spec = max(0f, nx * hx + ny * hy + nz * hz).pow(18)
             val env = 0.5f - 0.5f * ny
-            val panel = if ((j.toFloat() / ns * petals).toInt() % 2 == 0) 1f else 0.9f
-            var v = (0.12f + 0.5f * dif + 0.38f * env) * panel
-            if (!facing) v *= 0.45f + 0.55f * (i.toFloat() / nr).pow(1.2f)
+            var v = (0.04f + 0.62f * dif + 0.2f * env) * 0.9f
+            if (!facing) v *= 0.3f + 0.7f * (i.toFloat() / nr).pow(1.4f)
             val base = brassColor(v)
-            val sp = 0.6f * spec * (if (facing) 1f else 0.5f)
+            val sp = 0.35f * spec
             val col = Color(
                 min(1f, base.red + sp),
                 min(1f, base.green + sp * 0.96f),
@@ -506,7 +583,7 @@ private fun DrawScope.drawHorn3D(w: Float) {
             val idx = i * (ns + 1) + j
             if (i == 0) rib.moveTo(px[idx] * w, py[idx] * w) else rib.lineTo(px[idx] * w, py[idx] * w)
         }
-        drawPath(rib, Color(0xFF6E4F12).copy(alpha = 0.85f), style = Stroke(w * 0.0022f))
+        drawPath(rib, Color(0xFF5F4B1E), style = Stroke(w * 0.0045f))
     }
     // Mép loa cuộn viền sáng
     val rim = Path()
@@ -514,6 +591,6 @@ private fun DrawScope.drawHorn3D(w: Float) {
         val idx = nr * (ns + 1) + j
         if (j == 0) rim.moveTo(px[idx] * w, py[idx] * w) else rim.lineTo(px[idx] * w, py[idx] * w)
     }
-    drawPath(rim, Color(0xFF7A5A18), style = Stroke(w * 0.009f))
-    drawPath(rim, Color(0xFFFFE9AA), style = Stroke(w * 0.0045f))
+    drawPath(rim, Color(0xFF78602D), style = Stroke(w * 0.0055f))
+    drawPath(rim, Color(0xFFFCF6DC), style = Stroke(w * 0.0022f))
 }
