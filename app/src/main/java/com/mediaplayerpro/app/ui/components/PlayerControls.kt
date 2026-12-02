@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bedtime
@@ -64,16 +65,26 @@ fun PlayerTopBar(vm: MainViewModel, s: PlayerUiState) {
     }
 }
 
-/** Hàng chọn giao diện: 4 mẫu cassette + Hiện đại. */
+/** Chọn giao diện: nhóm Cassette và nhóm Máy hát đĩa than. */
 @Composable
 fun SkinPicker(current: PlayerSkin, onSelect: (PlayerSkin) -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        SkinRow("CASSETTE", PlayerSkin.entries.filter { !it.isTurntable }, current, onSelect)
+        SkinRow("ĐĨA THAN", PlayerSkin.entries.filter { it.isTurntable }, current, onSelect)
+    }
+}
+
+@Composable
+private fun SkinRow(title: String, skins: List<PlayerSkin>, current: PlayerSkin, onSelect: (PlayerSkin) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        PlayerSkin.entries.forEach { skin ->
+        Text(title, color = AppColors.Muted, fontSize = 10.sp, letterSpacing = 1.sp, modifier = Modifier.width(62.dp))
+        skins.forEach { skin ->
             FilterChip(
                 selected = skin == current,
                 onClick = { onSelect(skin) },

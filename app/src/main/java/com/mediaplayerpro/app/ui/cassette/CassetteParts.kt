@@ -93,6 +93,16 @@ class DeckAnim {
     var needleL by mutableFloatStateOf(0f)
     var needleR by mutableFloatStateOf(0f)
     var bass by mutableFloatStateOf(0f)
+
+    // ---- Máy hát đĩa ----
+    /** Góc quay mâm/đĩa (độ). */
+    var platterAngle by mutableFloatStateOf(0f)
+    /** Tốc độ mâm hiện tại (độ/giây) – có quán tính khi khởi động/dừng. */
+    var platterSpeed by mutableFloatStateOf(0f)
+    /** 0 = cần kim ở giá nghỉ, 1 = cần kim trên mặt đĩa. */
+    var armSwing by mutableFloatStateOf(0f)
+    /** 0 = kim hạ xuống đĩa, 1 = kim nâng lên. */
+    var armLift by mutableFloatStateOf(1f)
 }
 
 /** Bán kính cuộn băng trái/phải (tỉ lệ với bán kính tối đa) theo tiến độ bài. */
@@ -113,8 +123,16 @@ internal fun vuPos(rms: Float): Float {
  * @param wind -1 tua lui, 1 tua tới, 0 bình thường
  */
 @Composable
-fun rememberDeckAnim(playing: Boolean, wind: Int, progress: Float): DeckAnim {
+fun rememberDeckAnim(
+    playing: Boolean,
+    wind: Int,
+    progress: Float,
+    rpm: Float = 0f,
+    engaged: Boolean = playing,
+): DeckAnim {
     val anim = remember { DeckAnim() }
+    val rp by rememberUpdatedState(rpm)
+    val eg by rememberUpdatedState(engaged)
     val p by rememberUpdatedState(progress)
     val pl by rememberUpdatedState(playing)
     val wd by rememberUpdatedState(wind)
@@ -149,7 +167,28 @@ fun rememberDeckAnim(playing: Boolean, wind: Int, progress: Float): DeckAnim {
                 anim.needleR = follow(anim.needleR, tr)
                 val bassTarget = if (pl) ((tl + tr) / 2f - 0.45f).coerceAtLeast(0f) * 1.8f else 0f
                 anim.bass = follow(anim.bass, bassTarget)
-                idle = speed == 0f && anim.needleL == 0f && anim.needleR == 0f && anim.bass == 0f
+                // Mâm đĩa: tăng/giảm tốc có quán tính (~1 giây)
+                val targetSpeed = when {
+                    rp <= 0f -> 0f
+                    wd != 0 -> rp * 6f * 5f * wd
+                    pl -> rp * 6f
+                    else -> 0f
+                }
+                if (dt > 0f) {
+                    var sp = anim.platterSpeed + (targetSpeed - anim.platterSpeed) * (dt * 2.6f).coerceAtMost(1f)
+                    if (abs(sp - targetSpeed) < 0.5f) sp = targetSpeed
+                    anim.platterSpeed = sp
+                    if (sp != 0f) anim.platterAngle = (anim.platterAngle + sp * dt) % 360f
+                }
+                fun ease(cur: Float, target: Float, rate: Float): Float {
+                    val n = cur + (target - cur) * (rate * dt).coerceAtMost(1f)
+                    return if (abs(n - target) < 0.003f) target else n
+                }
+                anim.armSwing = ease(anim.armSwing, if (rp > 0f && (eg || wd != 0)) 1f else 0f, 3f)
+                anim.armLift = ease(anim.armLift, if (pl && anim.armSwing > 0.97f) 0f else 1f, 5f)
+                val armIdle = rp <= 0f || ((anim.armSwing == 0f || anim.armSwing == 1f) && (anim.armLift == 0f || anim.armLift == 1f))
+                idle = speed == 0f && anim.needleL == 0f && anim.needleR == 0f && anim.bass == 0f &&
+                    anim.platterSpeed == 0f && armIdle
             }
             if (idle) {
                 delay(150)

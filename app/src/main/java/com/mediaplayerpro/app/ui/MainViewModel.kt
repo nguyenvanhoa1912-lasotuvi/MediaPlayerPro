@@ -23,6 +23,7 @@ import androidx.media3.session.SessionToken
 import com.mediaplayerpro.app.data.MediaFile
 import com.mediaplayerpro.app.data.MediaRepository
 import com.mediaplayerpro.app.playback.PlaybackService
+import com.mediaplayerpro.app.ui.cassette.DiscType
 import com.mediaplayerpro.app.ui.cassette.PlayerSkin
 import com.mediaplayerpro.app.ui.util.foldVi
 import kotlinx.coroutines.Dispatchers
@@ -77,9 +78,22 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             .getOrDefault(PlayerSkin.BOOMBOX)
     )
 
+    /** Loại đĩa / tốc độ quay (33⅓ – 45 – 78) – lưu riêng cho từng mẫu máy hát. */
+    val disc = MutableStateFlow(discFor(skin.value))
+
+    private fun discFor(s: PlayerSkin): DiscType =
+        runCatching { DiscType.valueOf(prefs.getString("disc_${s.name}", null) ?: s.defaultDisc.name) }
+            .getOrDefault(s.defaultDisc)
+
     fun setSkin(value: PlayerSkin) {
         skin.value = value
+        disc.value = discFor(value)
         prefs.edit().putString("skin", value.name).apply()
+    }
+
+    fun setDisc(value: DiscType) {
+        disc.value = value
+        prefs.edit().putString("disc_${skin.value.name}", value.name).apply()
     }
     private val collator = Collator.getInstance(Locale("vi", "VN"))
 
