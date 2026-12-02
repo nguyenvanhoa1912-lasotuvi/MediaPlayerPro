@@ -13,6 +13,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextMeasurer
@@ -21,7 +24,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /** Các mẫu máy hát đĩa than – thiết kế nguyên bản, không mô phỏng sản phẩm/nhãn hiệu cụ thể. */
 
@@ -201,7 +208,19 @@ fun SuitcaseFace(ui: DeckUi, anim: DeckAnim, disc: DiscType) {
 @Composable
 fun GramophoneFace(ui: DeckUi, anim: DeckAnim, disc: DiscType) {
     val tm = rememberTextMeasurer()
-    Canvas(Modifier.fillMaxWidth().aspectRatio(0.8f)) {
+    Canvas(
+        Modifier
+            .fillMaxWidth()
+            .aspectRatio(0.8f)
+            .drawWithCache {
+                // Loa kèn 3D tĩnh: tính lưới và tô bóng một lần, lưu thành ảnh
+                val bmp = ImageBitmap(size.width.toInt().coerceAtLeast(1), size.height.toInt().coerceAtLeast(1))
+                CanvasDrawScope().draw(this, layoutDirection, androidx.compose.ui.graphics.Canvas(bmp), size) {
+                    drawHorn3D(size.width)
+                }
+                onDrawBehind { drawImage(bmp) }
+            }
+    ) {
         val w = size.width
         val h = size.height
         val brass = listOf(Color(0xFF8C6A1F), Color(0xFFF3D27A), Color(0xFFB8892E), Color(0xFFFFE9A6), Color(0xFF8C6A1F))
@@ -242,68 +261,24 @@ fun GramophoneFace(ui: DeckUi, anim: DeckAnim, disc: DiscType) {
             )
         }
 
-        // Ống dẫn và loa kèn
+        // Ống cổ loa cong từ đế lên (loa kèn 3D được vẽ sẵn ở lớp nền)
         val base = Offset(w * 0.82f, h * 0.64f)
-        val neck = Offset(w * 0.75f, h * 0.43f)
-        drawCircle(Brush.radialGradient(brass, base, w * 0.04f), w * 0.04f, base)
-        drawLine(Brush.horizontalGradient(brass, base.x - w * 0.02f, base.x + w * 0.02f), base, neck, w * 0.035f, cap = StrokeCap.Round)
-
-        val bell = Offset(w * 0.37f, h * 0.2f)
-        val rx = w * 0.33f
-        val ry = w * 0.21f
-        fun rim(deg: Float): Offset {
-            val t = Math.toRadians(deg.toDouble())
-            return Offset(bell.x + rx * cos(t).toFloat(), bell.y + ry * sin(t).toFloat())
-        }
-        // Hai điểm tiếp tuyến từ cổ loa tới miệng loa
-        var t1 = 0f
-        var t2 = 180f
-        var prevSign = 0f
-        var found = 0
-        for (i in 0 until 360) {
-            val a = i.toFloat()
-            val p = rim(a)
-            val tr = Math.toRadians(a.toDouble())
-            val tan = Offset(-rx * sin(tr).toFloat(), ry * cos(tr).toFloat())
-            val v = p - neck
-            val cross = v.x * tan.y - v.y * tan.x
-            val sign = if (cross >= 0f) 1f else -1f
-            if (prevSign != 0f && sign != prevSign) {
-                if (found == 0) t1 = a else t2 = a
-                found++
-            }
-            prevSign = sign
-        }
-        val hornBody = Path().apply {
-            moveTo(neck.x, neck.y)
-            lineTo(rim(t1).x, rim(t1).y)
-            lineTo(rim(t2).x, rim(t2).y)
-            close()
-        }
-        drawPath(hornBody, Brush.linearGradient(brass, start = rim(t1), end = rim(t2)))
-        for (k in 0 until 10) {
-            val a = t1 + (t2 - t1) * k / 9f
-            drawLine(Color(0xFF6E4F12).copy(alpha = 0.6f), neck, rim(a), w * 0.003f)
-        }
-        // Miệng loa
-        drawOval(Brush.linearGradient(brass, start = Offset(bell.x - rx, bell.y), end = Offset(bell.x + rx, bell.y)), Offset(bell.x - rx, bell.y - ry), Size(rx * 2, ry * 2))
-        val throat = bell + (neck - bell) * 0.12f
-        drawOval(
-            Brush.radialGradient(listOf(Color(0xFF2B1A05), Color(0xFF7A5A18), Color(0xFFE6C36A)), throat, rx * 0.95f),
-            Offset(bell.x - rx * 0.93f, bell.y - ry * 0.93f), Size(rx * 1.86f, ry * 1.86f)
-        )
-        for (k in 0 until 12) {
-            val p = rim(k * 30f)
-            drawLine(Color(0xFF5A3F0C).copy(alpha = 0.5f), throat, bell + (p - bell) * 0.93f, w * 0.0025f)
-        }
-        drawOval(Color(0xFFFFE9A6), Offset(bell.x - rx, bell.y - ry), Size(rx * 2, ry * 2), style = Stroke(w * 0.008f))
-        // Loa kèn rung nhẹ theo tiếng bass
-        if (anim.bass > 0.05f) {
-            drawOval(
-                Color(0xFFFFE9A6).copy(alpha = (anim.bass * 0.35f).coerceAtMost(0.4f)),
-                Offset(bell.x - rx * 1.04f, bell.y - ry * 1.04f), Size(rx * 2.08f, ry * 2.08f), style = Stroke(w * 0.006f)
+        val ctrl = Offset(w * 0.80f, w * 0.68f)
+        val throat = Offset(w * HORN_THROAT_X, w * HORN_THROAT_Y)
+        for (i in 0..64) {
+            val t = i / 64f
+            val p = base * ((1 - t) * (1 - t)) + ctrl * (2 * (1 - t) * t) + throat * (t * t)
+            drawCircle(
+                Brush.radialGradient(
+                    listOf(Color(0xFFFFEDB0), Color(0xFFC9973A), Color(0xFF5A3F0C)),
+                    p - Offset(w * 0.007f, w * 0.006f), w * 0.024f
+                ),
+                w * 0.019f, p
             )
         }
+        drawCircle(Brush.radialGradient(listOf(Color(0xFFFFEDB0), Color(0xFFB8892E), Color(0xFF5A3F0C)), throat - Offset(w * 0.006f, w * 0.006f), w * 0.03f), w * 0.026f, throat)
+        drawCircle(Brush.radialGradient(brass, base, w * 0.045f), w * 0.042f, base)
+        drawCircle(Color(0xFF5A3F0C), w * 0.042f, base, style = Stroke(w * 0.004f))
 
         // Hộp âm (soundbox) trên đĩa
         val geo = recordGeo(pr, disc)
@@ -385,4 +360,160 @@ fun AcrylicFace(ui: DeckUi, anim: DeckAnim, disc: DiscType) {
             drawCircle(Brush.radialGradient(listOf(Color(0xFFF2F2F2), Color(0xFF6D737A)), Offset(w * p.x, h * p.y), w * 0.022f), w * 0.02f, Offset(w * p.x, h * p.y))
         }
     }
+}
+
+
+// ======================= Loa kèn 3D =======================
+
+private const val HORN_THROAT_X = 0.75f
+private const val HORN_THROAT_Y = 0.535f
+
+/** Bảng màu đồng thau bóng: tối -> vàng -> ánh sáng. */
+private val BRASS_RAMP = listOf(
+    0f to Color(0xFF3C2408), 0.35f to Color(0xFF8C5F19), 0.65f to Color(0xFFD7A53E),
+    0.85f to Color(0xFFF5CD6E), 1f to Color(0xFFFFF0BE),
+)
+
+private fun brassColor(v: Float): Color {
+    val x = v.coerceIn(0f, 1f)
+    for (i in 0 until BRASS_RAMP.size - 1) {
+        val (a, ca) = BRASS_RAMP[i]
+        val (b, cb) = BRASS_RAMP[i + 1]
+        if (x <= b) {
+            val t = (x - a) / (b - a)
+            return Color(
+                ca.red + (cb.red - ca.red) * t,
+                ca.green + (cb.green - ca.green) * t,
+                ca.blue + (cb.blue - ca.blue) * t,
+            )
+        }
+    }
+    return BRASS_RAMP.last().second
+}
+
+private class HornQuad(val z: Float, val path: Path, val color: Color)
+
+/**
+ * Loa kèn dạng "hoa bìm bìm": mặt tròn xoay loe theo hàm mũ, 10 cánh phồng nhẹ,
+ * chiếu trực giao, tô bóng Lambert + phản xạ môi trường + điểm sáng, vẽ từ xa tới gần.
+ * Toạ độ tính theo bề rộng [w].
+ */
+private fun DrawScope.drawHorn3D(w: Float) {
+    val nr = 56
+    val ns = 110
+    val petals = 10
+    val r0 = 0.022f
+    val rBell = 0.27f
+    val k = 3.6f
+    val tx = HORN_THROAT_X
+    val ty = HORN_THROAT_Y
+    var ax = -0.38f; var ay = -0.25f; var az = 0.42f
+    val lh = sqrt(ax * ax + ay * ay + az * az)
+    ax /= lh; ay /= lh; az /= lh
+    // U = A × (0,0,1), V = A × U
+    var ux = ay; var uy = -ax; val uz = 0f
+    val ul = sqrt(ux * ux + uy * uy); ux /= ul; uy /= ul
+    val vx = ay * uz - az * uy
+    val vy = az * ux - ax * uz
+    val vz = ax * uy - ay * ux
+    val ek = kotlin.math.exp(k) - 1f
+
+    val px = FloatArray((nr + 1) * (ns + 1))
+    val py = FloatArray(px.size)
+    val pz = FloatArray(px.size)
+    for (i in 0..nr) {
+        val s = i.toFloat() / nr
+        val r = r0 + (rBell - r0) * (kotlin.math.exp(k * s) - 1f) / ek
+        val cx = tx + ax * lh * s
+        val cy = ty + ay * lh * s
+        val cz = az * lh * s
+        for (j in 0..ns) {
+            val th = 2.0 * Math.PI * j / ns
+            val f = (j.toFloat() / ns * petals) % 1f
+            val bul = 1f + 0.05f * sin(Math.PI * f).toFloat() * s * s
+            val c = cos(th).toFloat()
+            val sn = sin(th).toFloat()
+            val idx = i * (ns + 1) + j
+            px[idx] = cx + (ux * c + vx * sn) * r * bul
+            py[idx] = cy + (uy * c + vy * sn) * r * bul
+            pz[idx] = cz + (uz * c + vz * sn) * r * bul
+        }
+    }
+    // Đèn chiếu từ trên-trái-trước
+    var lx = -0.45f; var ly = -0.65f; var lz = 0.62f
+    val ll = sqrt(lx * lx + ly * ly + lz * lz); lx /= ll; ly /= ll; lz /= ll
+    var hx = lx; var hy = ly; var hz = lz + 1f
+    val hl = sqrt(hx * hx + hy * hy + hz * hz); hx /= hl; hy /= hl; hz /= hl
+
+    val quads = ArrayList<HornQuad>(nr * ns)
+    for (i in 0 until nr) {
+        for (j in 0 until ns) {
+            val a = i * (ns + 1) + j
+            val b = (i + 1) * (ns + 1) + j
+            val c = (i + 1) * (ns + 1) + j + 1
+            val d = i * (ns + 1) + j + 1
+            val e1x = px[b] - px[a]; val e1y = py[b] - py[a]; val e1z = pz[b] - pz[a]
+            val e2x = px[d] - px[a]; val e2y = py[d] - py[a]; val e2z = pz[d] - pz[a]
+            var nx = e1y * e2z - e1z * e2y
+            var ny = e1z * e2x - e1x * e2z
+            var nz = e1x * e2y - e1y * e2x
+            val nl = sqrt(nx * nx + ny * ny + nz * nz)
+            if (nl == 0f) continue
+            nx /= nl; ny /= nl; nz /= nl
+            val mx = (px[a] + px[b] + px[c] + px[d]) / 4f
+            val my = (py[a] + py[b] + py[c] + py[d]) / 4f
+            val mz = (pz[a] + pz[b] + pz[c] + pz[d]) / 4f
+            // hướng pháp tuyến ra phía ngoài thân loa
+            val proj = (mx - tx) * ax + (my - ty) * ay + mz * az
+            val ox = mx - (tx + ax * proj); val oy = my - (ty + ay * proj); val oz = mz - az * proj
+            if (nx * ox + ny * oy + nz * oz < 0f) { nx = -nx; ny = -ny; nz = -nz }
+            val facing = nz > 0f
+            if (!facing) { nx = -nx; ny = -ny; nz = -nz }
+            val dif = max(0f, nx * lx + ny * ly + nz * lz)
+            val spec = max(0f, nx * hx + ny * hy + nz * hz).pow(30)
+            val env = 0.5f - 0.5f * ny
+            val panel = if ((j.toFloat() / ns * petals).toInt() % 2 == 0) 1f else 0.9f
+            var v = (0.12f + 0.5f * dif + 0.38f * env) * panel
+            if (!facing) v *= 0.45f + 0.55f * (i.toFloat() / nr).pow(1.2f)
+            val base = brassColor(v)
+            val sp = 0.6f * spec * (if (facing) 1f else 0.5f)
+            val col = Color(
+                min(1f, base.red + sp),
+                min(1f, base.green + sp * 0.96f),
+                min(1f, base.blue + sp * 0.82f),
+            )
+            val path = Path().apply {
+                moveTo(px[a] * w, py[a] * w)
+                lineTo(px[b] * w, py[b] * w)
+                lineTo(px[c] * w, py[c] * w)
+                lineTo(px[d] * w, py[d] * w)
+                close()
+            }
+            quads.add(HornQuad(mz, path, col))
+        }
+    }
+    quads.sortBy { it.z }
+    val seam = Stroke(w * 0.0015f)
+    for (q in quads) {
+        drawPath(q.path, q.color)
+        drawPath(q.path, q.color, style = seam)
+    }
+    // Gân nối giữa các cánh
+    for (pj in 0 until petals) {
+        val j = pj * ns / petals
+        val rib = Path()
+        for (i in 0..nr) {
+            val idx = i * (ns + 1) + j
+            if (i == 0) rib.moveTo(px[idx] * w, py[idx] * w) else rib.lineTo(px[idx] * w, py[idx] * w)
+        }
+        drawPath(rib, Color(0xFF6E4F12).copy(alpha = 0.85f), style = Stroke(w * 0.0022f))
+    }
+    // Mép loa cuộn viền sáng
+    val rim = Path()
+    for (j in 0..ns) {
+        val idx = nr * (ns + 1) + j
+        if (j == 0) rim.moveTo(px[idx] * w, py[idx] * w) else rim.lineTo(px[idx] * w, py[idx] * w)
+    }
+    drawPath(rim, Color(0xFF7A5A18), style = Stroke(w * 0.009f))
+    drawPath(rim, Color(0xFFFFE9AA), style = Stroke(w * 0.0045f))
 }
