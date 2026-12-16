@@ -124,8 +124,9 @@ private fun Color.darken(f: Float) = Color(red * (1 - f), green * (1 - f), blue 
 
 /** Bóng đổ mềm cho hình tròn (nhiều lớp mờ dần). */
 private fun DrawScope.softShadow(c: Offset, r: Float, off: Offset, alpha: Float = 0.35f) {
-    for (i in 4 downTo 1) drawCircle(Color.Black.copy(alpha = alpha / 5f), r + r * 0.07f * i, c + off)
-    drawCircle(Color.Black.copy(alpha = alpha * 0.6f), r, c + off)
+    // bóng gọn sát vật thể (không loang thành vòng xám)
+    for (i in 3 downTo 1) drawCircle(Color.Black.copy(alpha = alpha / 7f), r + r * 0.018f * i, c + off)
+    drawCircle(Color.Black.copy(alpha = alpha * 0.5f), r, c + off)
 }
 
 /** Bóng đổ mềm cho hình chữ nhật bo góc. */
@@ -264,7 +265,7 @@ private fun DrawScope.drawReel(
     c: Offset, r: Float, angle: Float, packNorm: Float, style: ReelDeckStyle, text: String?, tm: TextMeasurer,
 ) {
     val hubR = r * 0.3f
-    softShadow(c, r, Offset(r * 0.05f, r * 0.09f), 0.5f)
+    softShadow(c, r, Offset(r * 0.025f, r * 0.045f), 0.45f)
     val pack = hubR + (r * 0.93f - hubR) * ((packNorm - 0.36f) / 0.64f).coerceIn(0f, 1f)
     drawCircle(Color(0xFF121010), r * 0.97f, c)
     drawCircle(Brush.radialGradient(listOf(Color(0xFF4A3628), Color(0xFF2E2118)), c, pack), pack, c)
@@ -372,7 +373,13 @@ private fun tangentPoint(p: Offset, c: Offset, r: Float, leftSide: Boolean): Off
 @Composable
 fun ReelDeckFace(ui: DeckUi, anim: DeckAnim, style: ReelDeckStyle) {
     val tm = rememberTextMeasurer()
-    Canvas(Modifier.fillMaxWidth().aspectRatio(0.86f)) {
+    // chiều cao vừa khít phần điều khiển dưới – không để trống mặt máy
+    val aspect = when (style.lower) {
+        ReelLower.CLASSIC -> 0.925f
+        ReelLower.STUDIO -> 0.95f
+        ReelLower.WINDOW_VU -> 0.86f
+    }
+    Canvas(Modifier.fillMaxWidth().aspectRatio(aspect)) {
         val w = size.width
         val h = size.height
         fun u(x: Float, y: Float) = Offset(w * x, w * y)
