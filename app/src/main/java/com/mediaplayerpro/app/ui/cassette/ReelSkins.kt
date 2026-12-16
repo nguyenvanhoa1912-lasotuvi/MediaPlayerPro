@@ -265,75 +265,106 @@ private fun DrawScope.drawReel(
     c: Offset, r: Float, angle: Float, packNorm: Float, style: ReelDeckStyle, text: String?, tm: TextMeasurer,
 ) {
     val hubR = r * 0.3f
+    val base = style.flange[0]
+    // Ánh sáng & bóng CỐ ĐỊNH (đèn chiếu từ trên-trái), cuộn quay bên dưới
+    val lightTL = c - Offset(r, r)
+    val darkBR = c + Offset(r, r)
+
+    // 1. Bóng đổ gọn lên thân máy
+    for (i in 3 downTo 1) drawCircle(Color.Black.copy(alpha = 0.06f), r + r * 0.02f * i, c + Offset(r * 0.03f, r * 0.055f))
+    drawCircle(Color.Black.copy(alpha = 0.22f), r, c + Offset(r * 0.03f, r * 0.055f))
+
+    // 2. Băng từ (thấy qua ô cửa)
     val pack = hubR + (r * 0.93f - hubR) * ((packNorm - 0.36f) / 0.64f).coerceIn(0f, 1f)
     drawCircle(Color(0xFF121010), r * 0.97f, c)
     drawCircle(Brush.radialGradient(listOf(Color(0xFF4A3628), Color(0xFF2E2118)), c, pack), pack, c)
     for (i in 1..6) drawCircle(Color.White.copy(alpha = 0.06f), hubR + (pack - hubR) * i / 6.5f, c, style = Stroke(r * 0.006f))
-    drawCircle(
-        Brush.sweepGradient(
-            0f to Color.Transparent, 0.12f to Color.White.copy(alpha = 0.2f), 0.22f to Color.Transparent,
-            0.6f to Color.Transparent, 0.7f to Color.White.copy(alpha = 0.12f), 0.8f to Color.Transparent, 1f to Color.Transparent,
-            center = c
-        ), pack, c
-    )
 
-    rotate(angle, pivot = c) {
-        val flange = Path().apply {
-            addOval(Rect(c.x - r, c.y - r, c.x + r, c.y + r))
-            when (style.windows) {
-                ReelWindows.SIX_HOLES -> for (k in 0 until 6) {
-                    val t = Math.toRadians(k * 60.0 + 30)
-                    val hc = Offset(c.x + r * 0.6f * cos(t).toFloat(), c.y + r * 0.6f * sin(t).toFloat())
-                    addOval(Rect(hc.x - r * 0.2f, hc.y - r * 0.2f, hc.x + r * 0.2f, hc.y + r * 0.2f))
-                }
-                else -> {
-                    val sweep = if (style.windows == ReelWindows.THREE) 72f else 46f
-                    for (k in 0 until 3) {
-                        val start = k * 120f - 90f - sweep / 2
-                        val ro = r * 0.84f
-                        val ri = r * (if (style.windows == ReelWindows.THREE) 0.38f else 0.5f)
-                        val win = Path().apply {
-                            arcTo(Rect(c.x - ro, c.y - ro, c.x + ro, c.y + ro), start, sweep, true)
-                            arcTo(Rect(c.x - ri, c.y - ri, c.x + ri, c.y + ri), start + sweep, -sweep, false)
-                            close()
-                        }
-                        addPath(win)
-                    }
-                }
-            }
-            fillType = PathFillType.EvenOdd
+    // 3. Ô cửa khoét – tính sẵn theo góc quay (để ánh sáng không xoay theo)
+    val windows = Path()
+    when (style.windows) {
+        ReelWindows.SIX_HOLES -> for (k in 0 until 6) {
+            val t = Math.toRadians(k * 60.0 + 30 + angle)
+            val hc = Offset(c.x + r * 0.6f * cos(t).toFloat(), c.y + r * 0.6f * sin(t).toFloat())
+            windows.addOval(Rect(hc.x - r * 0.2f, hc.y - r * 0.2f, hc.x + r * 0.2f, hc.y + r * 0.2f))
         }
-        drawPath(flange, style.flange[0])   // một màu phẳng, không ánh bóng
-        text?.let {
+        else -> {
+            val sweep = if (style.windows == ReelWindows.THREE) 72f else 46f
+            val ro = r * 0.84f
+            val ri = r * (if (style.windows == ReelWindows.THREE) 0.38f else 0.5f)
+            for (k in 0 until 3) {
+                val start = k * 120f - 90f - sweep / 2 + angle
+                windows.addPath(Path().apply {
+                    arcTo(Rect(c.x - ro, c.y - ro, c.x + ro, c.y + ro), start, sweep, true)
+                    arcTo(Rect(c.x - ri, c.y - ri, c.x + ri, c.y + ri), start + sweep, -sweep, false)
+                    close()
+                })
+            }
+        }
+    }
+    val flange = Path().apply {
+        addOval(Rect(c.x - r, c.y - r, c.x + r, c.y + r))
+        addPath(windows)
+        fillType = PathFillType.EvenOdd
+    }
+    // mặt bích: một màu phẳng
+    drawPath(flange, base)
+    // độ cong rất nhẹ cố định để có khối (vẫn giữ cảm giác một màu)
+    drawPath(flange, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.10f), Color.Transparent, Color.Black.copy(alpha = 0.12f)), lightTL, darkBR))
+
+    // 4. Thành ô cửa (lỗ cắt có độ dày): mép trên-trái tối, mép dưới-phải sáng
+    drawPath(windows, Brush.linearGradient(listOf(Color.Black.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.15f), Color.White.copy(alpha = 0.45f)), lightTL, darkBR), style = Stroke(r * 0.03f))
+    drawPath(windows, base.copy(alpha = 0.9f).let { Color(it.red * 0.6f, it.green * 0.6f, it.blue * 0.6f) }, style = Stroke(r * 0.008f))
+
+    // 5. Mép cuộn vát nổi + gờ cuộn mép
+    drawCircle(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.6f), Color.Transparent, Color.Black.copy(alpha = 0.5f)), lightTL, darkBR), r * 0.985f, c, style = Stroke(r * 0.03f))
+    drawCircle(Brush.linearGradient(listOf(Color.Black.copy(alpha = 0.3f), Color.Transparent, Color.White.copy(alpha = 0.3f)), lightTL, darkBR), r * 0.93f, c, style = Stroke(r * 0.012f))
+
+    // 6. Chữ in trên cuộn (quay theo cuộn)
+    text?.let {
+        rotate(angle, pivot = c) {
             label(tm, it, Offset(c.x, c.y - r * 0.68f), r * (if (it.length <= 2) 0.16f else 0.08f), style.reelTextColor, FontWeight.Bold, family = FontFamily.Serif, spacing = r * 0.01f)
         }
-        when (style.hub) {
-            ReelHub.SILVER -> {
-                drawCircle(Brush.radialGradient(listOf(Color(0xFFFFFFFF), Color(0xFFB9BEC5), Color(0xFF8E949B)), c - Offset(hubR * 0.3f, hubR * 0.3f), hubR * 1.3f), hubR, c)
+    }
+
+    // 7. Trục giữa khối tròn: bóng & sáng cố định, chi tiết quay theo cuộn
+    drawCircle(Color.Black.copy(alpha = 0.3f), hubR * 1.02f, c + Offset(hubR * 0.06f, hubR * 0.12f))
+    when (style.hub) {
+        ReelHub.SILVER -> {
+            drawCircle(Brush.radialGradient(listOf(Color(0xFFFFFFFF), Color(0xFFC3C8CE), Color(0xFF8E949B)), c - Offset(hubR * 0.35f, hubR * 0.35f), hubR * 1.4f), hubR, c)
+            drawCircle(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.7f), Color.Black.copy(alpha = 0.4f)), c - Offset(hubR, hubR), c + Offset(hubR, hubR)), hubR, c, style = Stroke(hubR * 0.06f))
+            rotate(angle, pivot = c) {
                 for (k in 0 until 3) {
                     val t = Math.toRadians(k * 120.0 + 30)
-                    drawCircle(Color(0xFF111111), hubR * 0.16f, Offset(c.x + hubR * 0.55f * cos(t).toFloat(), c.y + hubR * 0.55f * sin(t).toFloat()))
+                    val hp = Offset(c.x + hubR * 0.55f * cos(t).toFloat(), c.y + hubR * 0.55f * sin(t).toFloat())
+                    drawCircle(Color(0xFF111111), hubR * 0.16f, hp)
                 }
-                drawCircle(Color(0xFF111111), hubR * 0.3f, c)
             }
-            ReelHub.NAB -> {
-                drawCircle(Brush.radialGradient(listOf(Color(0xFF3A3A3A), Color(0xFF121212)), c - Offset(hubR * 0.3f, hubR * 0.3f), hubR * 1.2f), hubR * 0.95f, c)
-                drawCircle(Color(0xFF2E2E2E), hubR * 0.72f, c, style = Stroke(hubR * 0.08f))
+            drawCircle(Color(0xFF111111), hubR * 0.3f, c)
+        }
+        ReelHub.NAB -> {
+            drawCircle(Brush.radialGradient(listOf(Color(0xFF4A4A4A), Color(0xFF1A1A1A), Color(0xFF0A0A0A)), c - Offset(hubR * 0.35f, hubR * 0.35f), hubR * 1.4f), hubR * 0.95f, c)
+            drawCircle(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.35f), Color.Black.copy(alpha = 0.5f)), c - Offset(hubR, hubR), c + Offset(hubR, hubR)), hubR * 0.95f, c, style = Stroke(hubR * 0.06f))
+            rotate(angle, pivot = c) {
                 for (k in 0 until 6) {
                     rotate(k * 60f, pivot = c) {
                         drawRoundRect(Color(0xFF3A3A3A), Offset(c.x - hubR * 0.1f, c.y - hubR * 1.02f), Size(hubR * 0.2f, hubR * 0.18f), CornerRadius(hubR * 0.04f))
                     }
                 }
-                drawCircle(Color(0xFF0A0A0A), hubR * 0.45f, c)
             }
+            drawCircle(Brush.linearGradient(listOf(Color.Black.copy(alpha = 0.5f), Color.White.copy(alpha = 0.2f)), c - Offset(hubR, hubR), c + Offset(hubR, hubR)), hubR * 0.72f, c, style = Stroke(hubR * 0.08f))
+            drawCircle(Color(0xFF0A0A0A), hubR * 0.45f, c)
         }
+    }
+    // khoá trục 3 tai (quay theo cuộn)
+    rotate(angle, pivot = c) {
         for (k in 0 until 3) {
             rotate(k * 120f, pivot = c) {
                 drawLine(Color(0xFFD5D9DE), c, Offset(c.x, c.y - hubR * 0.3f), hubR * 0.1f, cap = StrokeCap.Round)
             }
         }
-        drawCircle(Color(0xFF8E949B), hubR * 0.1f, c)
     }
+    drawCircle(Brush.radialGradient(listOf(Color.White, Color(0xFF8E949B)), c - Offset(hubR * 0.04f, hubR * 0.04f), hubR * 0.12f), hubR * 0.1f, c)
 }
 
 private fun tangentPoint(p: Offset, c: Offset, r: Float, leftSide: Boolean): Offset {
