@@ -265,7 +265,6 @@ private fun DrawScope.drawReel(
     c: Offset, r: Float, angle: Float, packNorm: Float, style: ReelDeckStyle, text: String?, tm: TextMeasurer,
 ) {
     val hubR = r * 0.3f
-    softShadow(c, r, Offset(r * 0.025f, r * 0.045f), 0.45f)
     val pack = hubR + (r * 0.93f - hubR) * ((packNorm - 0.36f) / 0.64f).coerceIn(0f, 1f)
     drawCircle(Color(0xFF121010), r * 0.97f, c)
     drawCircle(Brush.radialGradient(listOf(Color(0xFF4A3628), Color(0xFF2E2118)), c, pack), pack, c)
@@ -304,23 +303,12 @@ private fun DrawScope.drawReel(
             }
             fillType = PathFillType.EvenOdd
         }
-        drawPath(flange, Brush.sweepGradient(style.flange, c))
-        drawPath(flange, Color.Black.copy(alpha = 0.35f), style = Stroke(r * 0.018f))
-        // vạch đánh dấu tương phản – thấy rõ cuộn đang quay
-        for (k in 0 until 3) {
-            val mid = k * 120f + (if (style.windows == ReelWindows.SIX_HOLES) 0f else 30f)
-            drawArc(
-                style.marker, mid - 14f, 28f, false,
-                Offset(c.x - r * 0.925f, c.y - r * 0.925f), Size(r * 1.85f, r * 1.85f),
-                style = Stroke(r * 0.045f, cap = StrokeCap.Round)
-            )
-        }
+        drawPath(flange, style.flange[0])   // một màu phẳng, không ánh bóng
         text?.let {
             label(tm, it, Offset(c.x, c.y - r * 0.68f), r * (if (it.length <= 2) 0.16f else 0.08f), style.reelTextColor, FontWeight.Bold, family = FontFamily.Serif, spacing = r * 0.01f)
         }
         when (style.hub) {
             ReelHub.SILVER -> {
-                softShadow(c, hubR, Offset(hubR * 0.06f, hubR * 0.1f), 0.3f)
                 drawCircle(Brush.radialGradient(listOf(Color(0xFFFFFFFF), Color(0xFFB9BEC5), Color(0xFF8E949B)), c - Offset(hubR * 0.3f, hubR * 0.3f), hubR * 1.3f), hubR, c)
                 for (k in 0 until 3) {
                     val t = Math.toRadians(k * 120.0 + 30)
@@ -329,7 +317,6 @@ private fun DrawScope.drawReel(
                 drawCircle(Color(0xFF111111), hubR * 0.3f, c)
             }
             ReelHub.NAB -> {
-                softShadow(c, hubR * 0.95f, Offset(hubR * 0.06f, hubR * 0.12f), 0.4f)
                 drawCircle(Brush.radialGradient(listOf(Color(0xFF3A3A3A), Color(0xFF121212)), c - Offset(hubR * 0.3f, hubR * 0.3f), hubR * 1.2f), hubR * 0.95f, c)
                 drawCircle(Color(0xFF2E2E2E), hubR * 0.72f, c, style = Stroke(hubR * 0.08f))
                 for (k in 0 until 6) {
@@ -347,15 +334,6 @@ private fun DrawScope.drawReel(
         }
         drawCircle(Color(0xFF8E949B), hubR * 0.1f, c)
     }
-    // viền ngoài tương phản + phản quang kim loại đứng yên
-    drawCircle(style.flangeEdge, r, c, style = Stroke(r * 0.028f))
-    drawCircle(
-        Brush.linearGradient(
-            listOf(Color.White.copy(alpha = 0.22f), Color.Transparent, Color.Transparent, Color.Black.copy(alpha = 0.18f)),
-            c - Offset(r, r), c + Offset(r, r)
-        ),
-        r * 0.985f, c
-    )
 }
 
 private fun tangentPoint(p: Offset, c: Offset, r: Float, leftSide: Boolean): Offset {
