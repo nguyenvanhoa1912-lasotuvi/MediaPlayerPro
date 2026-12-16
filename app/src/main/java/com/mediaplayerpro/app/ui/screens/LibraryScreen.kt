@@ -61,6 +61,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.ArrowDropDown
+import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -70,6 +79,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mediaplayerpro.app.data.AudioKind
 import com.mediaplayerpro.app.data.MediaFile
 import com.mediaplayerpro.app.ui.MainViewModel
 import com.mediaplayerpro.app.ui.PlayerUiState
@@ -95,6 +105,9 @@ fun LibraryScreen(
     val hasPerm by vm.hasPermission.collectAsStateWithLifecycle()
     val loading by vm.loading.collectAsStateWithLifecycle()
     val player by vm.player.collectAsStateWithLifecycle()
+    val kindCounts by vm.kindCounts.collectAsStateWithLifecycle()
+    val audioKind by vm.audioKind.collectAsStateWithLifecycle()
+    val audioFolder by vm.audioFolder.collectAsStateWithLifecycle()
 
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
@@ -130,7 +143,7 @@ fun LibraryScreen(
                         Column {
                             Text("Media Player Pro", fontWeight = FontWeight.ExtraBold)
                             Text(
-                                "${totalAudio.size} bài hát • ${totalVideo.size} video",
+                                "${kindCounts[AudioKind.MUSIC] ?: 0} bài hát • ${kindCounts[AudioKind.RECORDING] ?: 0} ghi âm • ${totalVideo.size} video",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = AppColors.Muted
                             )
@@ -187,6 +200,9 @@ fun LibraryScreen(
                     unselectedContentColor = AppColors.Muted
                 )
             }
+            if (tab == 0 && hasPerm && totalAudio.isNotEmpty()) {
+                AudioFilterBar(vm, audioKind, audioFolder, kindCounts, totalAudio.size)
+            }
             val list = if (tab == 0) audio else videos
             when {
                 !hasPerm -> PermissionCard(onRequestPermission, onOpenSettings)
@@ -196,6 +212,7 @@ fun LibraryScreen(
                 list.isEmpty() -> EmptyState(
                     when {
                         query.isNotBlank() -> "Không tìm thấy kết quả phù hợp"
+                        tab == 0 && totalAudio.isNotEmpty() -> "Không có tệp nào trong mục lọc này"
                         tab == 0 -> "Chưa có tệp âm thanh trên thiết bị"
                         else -> "Chưa có video trên thiết bị"
                     }
@@ -234,7 +251,7 @@ private fun MediaList(
                 ) {
                     Icon(Icons.Rounded.PlayArrow, null)
                     Spacer(Modifier.width(6.dp))
-                    Text("Phát tất cả", fontWeight = FontWeight.Bold)
+                    Text("Phát tất cả (${list.size})", fontWeight = FontWeight.Bold)
                 }
                 OutlinedButton(onClick = onShuffle) {
                     Icon(Icons.Rounded.Shuffle, null, tint = AppColors.Accent2)
@@ -405,5 +422,78 @@ private fun EmptyState(message: String) {
         Icon(Icons.Rounded.LibraryMusic, null, tint = AppColors.Divider, modifier = Modifier.size(72.dp))
         Spacer(Modifier.height(12.dp))
         Text(message, color = AppColors.Muted)
+    }
+}
+
+
+/** Thanh lọc: loại âm thanh + thư mục. "Phát tất cả" chỉ phát danh sách đang lọc. */
+@Composable
+private fun AudioFilterBar(
+    vm: MainViewModel,
+    kind: AudioKind?,
+    folder: String?,
+    counts: Map<AudioKind, Int>,
+    total: Int,
+) {
+    val folders by vm.audioFolders.collectAsStateWithLifecycle()
+    var folderMenu by remember { mutableStateOf(false) }
+    val chipColors = FilterChipDefaults.filterChipColors(
+        selectedContainerColor = AppColors.Accent,
+        selectedLabelColor = AppColors.OnAccent,
+        labelColor = AppColors.Text,
+    )
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Rounded.FilterList, null, tint = AppColors.Muted)
+            AudioKind.entries.forEach { k ->
+                val n = counts[k] ?: 0
+                if (n > 0 || k == AudioKind.MUSIC || k == kind) {
+                    FilterChip(
+                        selected = kind == k,
+                        onClick = { vm.setAudioKind(k) },
+                        label = { Text("${k.label} ($n)") },
+                        colors = chipColors,
+                    )
+                }
+            }
+            FilterChip(
+                selected = kind == null,
+                onClick = { vm.setAudioKind(null) },
+                label = { Text("Tất cả ($total)") },
+                colors = chipColors,
+            )
+        }
+        if (folders.size > 1 || folder != null) {
+            Box(Modifier.padding(horizontal = 12.dp)) {
+                AssistChip(
+                    onClick = { folderMenu = true },
+                    label = { Text(folder?.let { "Thư mục: $it" } ?: "Mọi thư mục (${folders.size})", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    leadingIcon = { Icon(Icons.Rounded.Folder, null, tint = AppColors.Accent2) },
+                    trailingIcon = { Icon(Icons.Rounded.ArrowDropDown, null, tint = AppColors.Muted) },
+                    colors = AssistChipDefaults.assistChipColors(labelColor = AppColors.Text),
+                )
+                DropdownMenu(expanded = folderMenu, onDismissRequest = { folderMenu = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Mọi thư mục") },
+                        onClick = { vm.setAudioFolder(null); folderMenu = false },
+                        leadingIcon = { if (folder == null) Icon(Icons.Rounded.Check, null, tint = AppColors.Accent) }
+                    )
+                    folders.forEach { (name, n) ->
+                        DropdownMenuItem(
+                            text = { Text("$name ($n)") },
+                            onClick = { vm.setAudioFolder(name); folderMenu = false },
+                            leadingIcon = { if (folder == name) Icon(Icons.Rounded.Check, null, tint = AppColors.Accent) }
+                        )
+                    }
+                }
+            }
+        }
     }
 }

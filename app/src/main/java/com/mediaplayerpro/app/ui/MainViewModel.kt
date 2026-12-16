@@ -20,6 +20,7 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
+import com.mediaplayerpro.app.data.AudioKind
 import com.mediaplayerpro.app.data.MediaFile
 import com.mediaplayerpro.app.data.MediaRepository
 import com.mediaplayerpro.app.playback.PlaybackService
@@ -35,6 +36,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.guava.await
@@ -109,8 +111,48 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val hasPermission = MutableStateFlow(false)
     val loading = MutableStateFlow(false)
 
+    /** Loại âm thanh đang lọc (null = tất cả). Mặc định chỉ hiện Bài hát; lưu giữa các lần mở app. */
+    val audioKind = MutableStateFlow<AudioKind?>(
+        prefs.getString("audio_kind", AudioKind.MUSIC.name)
+            ?.takeIf { it != "ALL" }
+            ?.let { runCatching { AudioKind.valueOf(it) }.getOrNull() }
+    )
+
+    /** Thư mục đang lọc (null = mọi thư mục). */
+    val audioFolder = MutableStateFlow<String?>(prefs.getString("audio_folder", null))
+
+    fun setAudioKind(kind: AudioKind?) {
+        audioKind.value = kind
+        audioFolder.value = null
+        prefs.edit().putString("audio_kind", kind?.name ?: "ALL").remove("audio_folder").apply()
+    }
+
+    fun setAudioFolder(folder: String?) {
+        audioFolder.value = folder
+        prefs.edit().apply { if (folder == null) remove("audio_folder") else putString("audio_folder", folder) }.apply()
+    }
+
+    /** Số tệp theo từng loại (để hiện trên nút lọc). */
+    val kindCounts: StateFlow<Map<AudioKind, Int>> =
+        _audio.map { l -> l.groupingBy { it.kind }.eachCount() }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    /** Danh sách thư mục (kèm số tệp) trong loại đang chọn. */
+    val audioFolders: StateFlow<List<Pair<String, Int>>> =
+        combine(_audio, audioKind) { l, k ->
+            l.filter { k == null || it.kind == k }
+                .groupingBy { it.folder }.eachCount()
+                .toList().sortedByDescending { it.second }
+        }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
     val filteredAudio: StateFlow<List<MediaFile>> =
-        combine(_audio, query, sortMode) { l, q, s -> filterSort(l, q, s) }
+        combine(_audio, query, sortMode, audioKind, audioFolder) { l, q, s, k, f ->
+            val byKind = l.filter { (k == null || it.kind == k) && (f == null || it.folder == f) }
+            filterSort(byKind, q, s)
+        }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
