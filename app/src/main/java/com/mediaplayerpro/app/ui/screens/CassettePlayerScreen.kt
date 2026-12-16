@@ -144,29 +144,52 @@ private fun specOf(skin: PlayerSkin): SkinSpec = when (skin) {
         padding = PaddingValues(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 12.dp),
         elevation = 18.dp,
     )
-    PlayerSkin.REEL_BLUE, PlayerSkin.REEL_GOLD, PlayerSkin.REEL_STUDIO -> SkinSpec(
+    // cuộn xanh dương – thân cam: viền gỗ óc chó, phím đen
+    PlayerSkin.REEL_BLUE -> SkinSpec(
         body = Brush.horizontalGradient(listOf(Color(0xFF5A2E16), Color(0xFF8A4B2A), Color(0xFF6B3519), Color(0xFF8A4B2A), Color(0xFF5A2E16))),
         shape = RoundedCornerShape(10.dp),
         rim = Color(0xFF3E1C0B),
-        keys = KeyStyle(Color(0xFFF4F5F7), Color(0xFFB3B8C0), Color(0xFF22262B), Color(0xFF3E1C0B), Color(0xFF22262B)),
+        keys = KeyStyle(Color(0xFF3A3C41), Color(0xFF15161A), Color(0xFFFFB04A), Color(0xFF050607), Color(0xFFFFC37A)),
         widthFraction = 1f, maxWidth = 600.dp,
         padding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
         elevation = 18.dp,
     )
-    PlayerSkin.REEL_RED -> SkinSpec(
-        body = Brush.horizontalGradient(listOf(Color(0xFF3A0B0E), Color(0xFF6A1A1E), Color(0xFF3A0B0E))),
+    // cuộn vàng – thân đen: viền sơn mài đen, phím vàng
+    PlayerSkin.REEL_GOLD -> SkinSpec(
+        body = Brush.verticalGradient(listOf(Color(0xFF2A2B2F), Color(0xFF0A0A0B))),
         shape = RoundedCornerShape(10.dp),
-        rim = Color(0xFF1E0507),
-        keys = KeyStyle(Color(0xFF2E2E2E), Color(0xFF141414), Color(0xFFFF5252), Color(0xFF050505), Color(0xFFFFD7D7)),
+        rim = Color(0xFFB8892E),
+        keys = KeyStyle(Color(0xFFFFE594), Color(0xFFB8892E), Color(0xFF2A1E05), Color(0xFF5A3F0C), Color(0xFF2A1E05)),
         widthFraction = 1f, maxWidth = 600.dp,
         padding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
         elevation = 18.dp,
     )
-    PlayerSkin.REEL_GREY -> SkinSpec(
-        body = Brush.verticalGradient(listOf(Color(0xFFCDD1D6), Color(0xFF9EA4AB))),
+    // cuộn đỏ – thân bạc: viền đen bóng, phím bạc chữ đỏ
+    PlayerSkin.REEL_RED -> SkinSpec(
+        body = Brush.verticalGradient(listOf(Color(0xFF2A2A2C), Color(0xFF0B0B0C))),
+        shape = RoundedCornerShape(10.dp),
+        rim = Color(0xFF55595F),
+        keys = KeyStyle(Color(0xFFF7F8FA), Color(0xFFB9BEC5), Color(0xFFD0141F), Color(0xFF3A3C40), Color(0xFF22262B)),
+        widthFraction = 1f, maxWidth = 600.dp,
+        padding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+        elevation = 18.dp,
+    )
+    // cuộn bạc – thân navy: viền nhôm bạc, phím navy
+    PlayerSkin.REEL_STUDIO -> SkinSpec(
+        body = Brush.verticalGradient(listOf(Color(0xFFE4E7EB), Color(0xFFA9AFB7))),
         shape = RoundedCornerShape(10.dp),
         rim = Color(0xFF6E747C),
-        keys = KeyStyle(Color(0xFF55595F), Color(0xFF2E3034), Color(0xFFFF8A3D), Color(0xFF16171A), Color(0xFFE6E8EB)),
+        keys = KeyStyle(Color(0xFF34497A), Color(0xFF14203A), Color(0xFFFFFFFF), Color(0xFF0A1226), Color(0xFFDCE6F7)),
+        widthFraction = 1f, maxWidth = 600.dp,
+        padding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+        elevation = 18.dp,
+    )
+    // cuộn xanh lục bảo – thân kem: viền gỗ, phím kem chữ xanh
+    PlayerSkin.REEL_GREY -> SkinSpec(
+        body = Brush.horizontalGradient(listOf(Color(0xFF5A2E16), Color(0xFF8A4B2A), Color(0xFF6B3519), Color(0xFF8A4B2A), Color(0xFF5A2E16))),
+        shape = RoundedCornerShape(10.dp),
+        rim = Color(0xFF3E1C0B),
+        keys = KeyStyle(Color(0xFFFFF8E8), Color(0xFFD9CBA9), Color(0xFF0C6B52), Color(0xFF6B5A3A), Color(0xFF3A2E1E)),
         widthFraction = 1f, maxWidth = 600.dp,
         padding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
         elevation = 18.dp,
